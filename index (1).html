@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لعبة XO</title>
+<style>
+body{margin:0;background:#101827;color:white;font-family:Arial;text-align:center;padding:20px}
+main{max-width:420px;margin:auto;background:#202d42;padding:20px;border-radius:22px}
+h1{color:#5dd6ff}.board{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px auto;max-width:330px}
+.cell{aspect-ratio:1;font-size:58px;font-weight:bold;border:0;border-radius:15px;background:#3b4b64;color:white}
+.x{color:#ffd166}.o{color:#c4a7ff}
+button,select{padding:12px;border:0;border-radius:10px;margin:5px;font-size:16px}
+#status{font-size:20px;margin:15px}
+</style>
+<main><h1>🎮 لعبة إكس أو</h1>
+<button id="two">لاعبان</button><button id="computer">ضد الكمبيوتر</button>
+<select id="level"><option value="easy">سهل</option><option value="medium">متوسط</option><option value="hard">صعب</option></select>
+<div id="status">دور اللاعب X</div><div class="board" id="board"></div>
+<p>فوز X: <b id="sx">0</b> | تعادل: <b id="sd">0</b> | فوز O: <b id="so">0</b></p>
+<button id="again">جولة جديدة</button><button id="clear">تصفير النتائج</button></main>
+<script>
+const boardEl=document.querySelector('#board'),statusEl=document.querySelector('#status');
+let b=Array(9).fill(''),turn='X',done=false,mode='two',score={X:0,O:0,D:0};
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+for(let i=0;i<9;i++){let x=document.createElement('button');x.className='cell';x.onclick=()=>play(i);boardEl.append(x)}
+const cells=[...boardEl.children];
+function result(){for(const l of lines){let [a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a]}return b.every(Boolean)?'D':null}
+function paint(){cells.forEach((c,i)=>{c.textContent=b[i];c.className='cell '+(b[i]==='X'?'x':b[i]==='O'?'o':'');c.disabled=done||!!b[i]});sx.textContent=score.X;so.textContent=score.O;sd.textContent=score.D}
+function end(r){done=true;score[r]++;statusEl.textContent=r==='D'?'تعادل!':'الفائز هو '+r;paint()}
+function play(i){if(done||b[i]||(mode==='computer'&&turn==='O'))return;b[i]=turn;let r=result();if(r){end(r);return}turn=turn==='X'?'O':'X';statusEl.textContent='دور اللاعب '+turn;paint();if(mode==='computer'&&turn==='O')setTimeout(cpu,300)}
+function cpu(){let empty=b.map((v,i)=>v?null:i).filter(v=>v!==null);if(!empty.length)return;let choice;
+let level=document.querySelector('#level').value;
+if(level!=='easy'){for(let i of empty){b[i]='O';if(result()==='O'){choice=i;b[i]='';break}b[i]=''}if(choice===undefined)for(let i of empty){b[i]='X';if(result()==='X'){choice=i;b[i]='';break}b[i]=''}}
+if(choice===undefined&&level==='hard'&&!b[4])choice=4;
+if(choice===undefined)choice=empty[Math.floor(Math.random()*empty.length)];
+b[choice]='O';let r=result();if(r){end(r);return}turn='X';statusEl.textContent='دورك — اللاعب X';paint()}
+function reset(){b=Array(9).fill('');turn='X';done=false;statusEl.textContent=mode==='computer'?'دورك — اللاعب X':'دور اللاعب X';paint()}
+two.onclick=()=>{mode='two';reset()};computer.onclick=()=>{mode='computer';reset()};
+again.onclick=reset;clear.onclick=()=>{score={X:0,O:0,D:0};reset()};paint();
+</script></html>
