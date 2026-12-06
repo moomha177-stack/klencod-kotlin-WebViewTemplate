@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172554">
+<title>لعبة إكس أو</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:linear-gradient(145deg,#0f172a,#1e3a8a);color:#fff;display:flex;align-items:center;justify-content:center;padding:18px}
+.app{width:min(100%,440px);text-align:center;background:#ffffff12;border:1px solid #ffffff30;border-radius:24px;padding:24px;box-shadow:0 20px 60px #0005}
+h1{margin:0 0 8px;font-size:2.2rem}
+.sub{color:#dbeafe;margin:0 0 20px}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
+.mode{background:#dbeafe;color:#172554;font-weight:bold}
+.mode.active{background:#fbbf24;color:#172554}
+#status{font-size:1.15rem;font-weight:bold;min-height:30px;margin:14px 0}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(100%,330px);margin:18px auto}
+.cell{aspect-ratio:1;background:#eff6ff;color:#172554;font-size:3.3rem;font-weight:900;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -4px #bfdbfe}
+.cell:disabled{cursor:default;opacity:1}
+#reset{background:#fbbf24;color:#172554;font-weight:bold;width:100%;margin-top:8px}
+.note{font-size:.85rem;color:#bfdbfe;margin-top:16px}
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>❎ لعبة إكس أو ⭕</h1>
+  <p class="sub">العب ضد صديقك أو تحدَّ الكمبيوتر</p>
+  <div class="controls">
+    <button class="mode active" id="cpu">ضد الكمبيوتر</button>
+    <button class="mode" id="two">لاعبان</button>
+  </div>
+  <div id="status" aria-live="polite">دورك الآن: X</div>
+  <section class="board" aria-label="لوحة لعبة إكس أو">
+    <button class="cell" data-i="0" aria-label="الخانة 1"></button>
+    <button class="cell" data-i="1" aria-label="الخانة 2"></button>
+    <button class="cell" data-i="2" aria-label="الخانة 3"></button>
+    <button class="cell" data-i="3" aria-label="الخانة 4"></button>
+    <button class="cell" data-i="4" aria-label="الخانة 5"></button>
+    <button class="cell" data-i="5" aria-label="الخانة 6"></button>
+    <button class="cell" data-i="6" aria-label="الخانة 7"></button>
+    <button class="cell" data-i="7" aria-label="الخانة 8"></button>
+    <button class="cell" data-i="8" aria-label="الخانة 9"></button>
+  </section>
+  <button id="reset">لعبة جديدة ↻</button>
+  <p class="note">تعمل هذه اللعبة دون إنترنت بعد تثبيتها، ولا تحتاج إلى اتصال بالشبكة.</p>
+</main>
+<script>
+(()=>{
+ const cells=[...document.querySelectorAll('.cell')], status=document.getElementById('status');
+ const cpuBtn=document.getElementById('cpu'),twoBtn=document.getElementById('two');
+ const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ let board=Array(9).fill(''),turn='X',mode='cpu',ended=false;
+ function winner(b){for(const line of wins){const [a,c,d]=line;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return b[a]}return b.every(Boolean)?'draw':null}
+ function render(){cells.forEach((cell,i)=>{cell.textContent=board[i];cell.disabled=!!board[i]||ended});}
+ function message(){const w=winner(board);if(w){ended=true;status.textContent=w==='draw'?'تعادل! 🤝':'الفائز هو '+w+' 🎉';}else status.textContent='دور اللاعب: '+turn;}
+ function play(i){if(ended||board[i])return;board[i]=turn;render();if(winner(board)){message();return;}turn=turn==='X'?'O':'X';message();if(mode==='cpu'&&turn==='O'&&!ended){setTimeout(cpuPlay,280)}}
+ function cpuPlay(){if(ended)return;let move=bestMove();if(move<0)return;board[move]='O';render();if(winner(board)){message();return;}turn='X';message();}
+ function bestMove(){
+   // اختر الفوز أولاً، ثم امنع فوز اللاعب، ثم الوسط والزوايا.
+   for(const mark of ['O','X']){for(let i=0;i<9;i++){if(!board[i]){board[i]=mark;let w=winner(board);board[i]='';if(w===mark)return i;}}}
+   if(!board[4])return 4;
+   const corners=[0,2,6,8].filter(i=>!board[i]);if(corners.length)return corners[Math.floor(Math.random()*corners.length)];
+   const sides=[1,3,5,7].filter(i=>!board[i]);return sides.length?sides[0]:-1;
+ }
+ function reset(){board=Array(9).fill('');turn='X';ended=false;render();message();}
+ cells.forEach(c=>c.addEventListener('click',()=>play(Number(c.dataset.i))));
+ document.getElementById('reset').addEventListener('click',reset);
+ cpuBtn.addEventListener('click',()=>{mode='cpu';cpuBtn.classList.add('active');twoBtn.classList.remove('active');reset()});
+ twoBtn.addEventListener('click',()=>{mode='two';twoBtn.classList.add('active');cpuBtn.classList.remove('active');reset()});
+ reset();
+})();
+</script>
+</body>
+</html>
